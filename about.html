@@ -179,7 +179,7 @@
         class="journey-chapter about-journey section-pad"
         data-story-spine-start=""
       >
-        <header class="chapter-heading reveal">
+        <header class="chapter-heading reveal" id="learning">
           <p class="story-index" data-i18n="journeyChapterLabel">
             01 — 學習的過程
           </p>
@@ -190,6 +190,9 @@
         <div class="journey-timeline">
           <article class="journey-entry reveal">
             <div class="journey-year">
+              <svg aria-hidden="true" focusable="false" viewBox="0 0 300 200">
+                <use href="assets/icons/story.svg#desk" />
+              </svg>
               <span>2021</span
               ><small data-i18n="informationLabel">資訊管理</small>
             </div>
@@ -202,6 +205,9 @@
           </article>
           <article class="journey-entry journey-entry-first-site reveal">
             <div class="journey-year">
+              <svg aria-hidden="true" focusable="false" viewBox="0 0 300 200">
+                <use href="assets/icons/story.svg#sneaker" />
+              </svg>
               <span>2022</span
               ><small data-i18n="firstWebsiteLabel">第一個網站</small>
             </div>
@@ -212,23 +218,29 @@
               <p data-i18n="journey2022Body">
                 網頁設計課讓我第一次看見自己做出的東西，覺得有成就感
               </p>
-              <div
-                aria-label="第一個球鞋網站已遺失，沒有截圖"
-                class="memory-404"
-                data-i18n-aria-label="lostWebsiteAria"
-                role="img"
-              >
-                <span class="memory-code">404</span>
-                <div>
-                  <strong data-i18n="firstSiteLabel">第一個球鞋網站</strong
-                  ><small data-i18n="memoryLabel">檔案遺失，只剩回憶</small>
-                </div>
-                <p data-i18n="journeyLost">當時沒有備份，網站沒有部署上雲端</p>
-              </div>
             </div>
           </article>
         </div>
+        <aside class="memory-404" aria-label="第一個球鞋網站已遺失，沒有截圖" data-i18n-aria-label="lostWebsiteAria">
+          <span class="memory-code">404</span>
+          <div>
+            <strong data-i18n="firstSiteLabel">第一個球鞋網站</strong>
+            <small data-i18n="memoryLabel">檔案遺失，只剩回憶</small>
+          </div>
+          <p data-i18n="journeyLost">當時沒有備份，網站沒有部署上雲端</p>
+        </aside>
         <div class="gpt-turn about-gpt-turn">
+          <div class="gpt-turn-copy reveal">
+            <p class="story-index" data-i18n="turningLabel">新的學習方式</p>
+            <h3 data-i18n="gptChangedTitle">GPT 讓我有辦法慢慢問懂</h3>
+            <p data-i18n="gptChangedBody">
+              以前不知道怎麼問的問題，現在可以拆小、逐步確認
+            </p>
+            <blockquote data-i18n="gptPrinciple">先理解，再做決定</blockquote>
+            <p class="gpt-responsibility" data-i18n="gptResponsibility">
+              需求、資料流與最後的決定，還是要自己想清楚
+            </p>
+          </div>
           <ol
             aria-label="思考步驟"
             class="thinking-steps"
@@ -246,17 +258,6 @@
               <span>03</span><strong data-i18n="verifyStep">實作與驗證</strong>
             </li>
           </ol>
-          <div class="gpt-turn-copy reveal">
-            <p class="story-index" data-i18n="turningLabel">新的學習方式</p>
-            <h3 data-i18n="gptChangedTitle">GPT 讓我有辦法慢慢問懂</h3>
-            <p data-i18n="gptChangedBody">
-              以前不知道怎麼問的問題，現在可以拆小、逐步確認
-            </p>
-            <blockquote data-i18n="gptPrinciple">先理解，再做決定</blockquote>
-            <p class="gpt-responsibility" data-i18n="gptResponsibility">
-              需求、資料流與最後的決定，還是要自己想清楚
-            </p>
-          </div>
         </div>
         <div
           aria-label="從專案累積的能力"
@@ -269,22 +270,22 @@
           ><span data-i18n="problemSolvingLabel">問題解決</span>
         </div>
       </section>
-      <section class="usa-story story-section about-usa" id="south-dakota">
-        <div class="usa-intro section-pad reveal">
+      <section class="section-pad usa-story story-section about-usa" id="south-dakota">
+        <div class="usa-intro reveal">
           <p class="story-index" data-i18n="usaChapterLabel">
             02 — 美國打工旅遊
           </p>
           <h2 data-i18n="usaHeading">去了國外工作<br /><em>才知道自己比想像的還勇敢</em></h2>
           <p data-i18n="usaSubheading">英文沒有很好，還是去了 South Dakota</p>
         </div>
-        <div class="usa-photo-note section-pad reveal">
+        <div class="usa-photo-note reveal">
           <span data-i18n="summerLabel">那年夏天</span>
           <p data-i18n="usaPhotoStory">工作、朋友，還有第一次親眼見到的風景</p>
         </div>
         <div
           aria-label="洪戎在 South Dakota 打工旅遊的五張照片"
           aria-roledescription="carousel"
-          class="usa-carousel section-pad reveal"
+          class="usa-carousel reveal"
           data-i18n-aria-label="usaCarouselAria"
           data-usa-carousel=""
           role="region"
@@ -418,6 +419,8 @@
                 </figure>
               </div>
             </div>
+          </div>
+          <div class="usa-carousel-controls">
             <div class="usa-carousel-arrows">
               <button
                 aria-label="上一張照片"
@@ -435,8 +438,6 @@
                 →
               </button>
             </div>
-          </div>
-          <div class="usa-carousel-controls">
             <div class="usa-carousel-position">
               <span aria-live="polite" data-usa-carousel-status=""
                 >01 / 05</span
@@ -477,7 +478,7 @@
             </div>
           </div>
         </div>
-        <div class="usa-field-notes section-pad">
+        <div class="usa-field-notes">
           <article class="reveal">
             <span data-i18n="arrivalLabel">01 / 初到美國</span>
             <h3 data-i18n="usaArrivalTitle">剛到美國，連吃飯都需要適應</h3>
@@ -508,7 +509,7 @@
         </blockquote>
       </section>
       <section class="outside-story story-section section-pad about-outside">
-        <header class="outside-heading reveal">
+        <header class="outside-heading reveal" id="life">
           <p class="story-index" data-i18n="outsideChapterLabel">
             03 — 生活與旅行
           </p>
@@ -516,19 +517,36 @@
             螢幕之外<br /><em>我喜歡這些事</em>
           </h2>
         </header>
-        <div
-          aria-label="個人興趣"
-          class="interest-constellation reveal"
-          data-i18n-aria-label="interestsAria"
-        >
-          <span class="interest-big" data-i18n="basketballLabel">籃球</span
-          ><span>APEX LEGENDS</span
-          ><span class="interest-serif">HIP-HOP / R&amp;B</span
-          ><span>LEAGUE OF LEGENDS</span
-          ><span class="interest-big" data-i18n="photographyLabel">攝影</span
-          ><span class="interest-serif" data-i18n="travelLabel">旅行</span
-          ><span data-i18n="natureLabel">自然風景</span>
-        </div>
+        <ul class="interest-constellation reveal" aria-label="個人興趣" data-i18n-aria-label="interestsAria">
+          <li>
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><use href="assets/icons/story.svg#ball" /></svg>
+            <span data-i18n="basketballLabel">籃球</span>
+          </li>
+          <li>
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><use href="assets/icons/story.svg#game" /></svg>
+            <span>APEX LEGENDS</span>
+          </li>
+          <li>
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><use href="assets/icons/story.svg#game" /></svg>
+            <span>LEAGUE OF LEGENDS</span>
+          </li>
+          <li>
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><use href="assets/icons/story.svg#record" /></svg>
+            <span>HIP-HOP / R&amp;B</span>
+          </li>
+          <li>
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><use href="assets/icons/story.svg#camera" /></svg>
+            <span data-i18n="photographyLabel">攝影</span>
+          </li>
+          <li>
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><use href="assets/icons/story.svg#map" /></svg>
+            <span data-i18n="travelLabel">旅行</span>
+          </li>
+          <li>
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><use href="assets/icons/story.svg#peaks" /></svg>
+            <span data-i18n="natureLabel">自然風景</span>
+          </li>
+        </ul>
         <div class="nature-manifesto">
           <figure class="nature-photo photo-frame reveal">
             <img
@@ -566,16 +584,16 @@
           <p class="story-index" data-i18n="skillsChapterLabel">
             04 — 技術與合作
           </p>
-          <h2 data-i18n="skillsStoryHeading">
+          <h2 id="toolkit-title" data-i18n="skillsStoryHeading">
             技能包
           </h2>
         </header>
         <div class="skill-lanes">
           <article class="skill-lane reveal" id="skill-build">
-            <div>
-              <span>01</span>
-              <h3 data-i18n="skillBuildLabel">網頁開發</h3>
-            </div>
+            <h3>
+              <span aria-hidden="true">01</span>
+              <span data-i18n="skillBuildLabel">網頁開發</span>
+            </h3>
             <div class="skill-words">
               <button
                 data-skill-project="Jinhong Foods / Portfolio"
@@ -616,10 +634,10 @@
             </div>
           </article>
           <article class="skill-lane reveal" id="skill-connect">
-            <div>
-              <span>02</span>
-              <h3 data-i18n="skillConnectLabel">服務串接</h3>
-            </div>
+            <h3>
+              <span aria-hidden="true">02</span>
+              <span data-i18n="skillConnectLabel">服務串接</span>
+            </h3>
             <div class="skill-words">
               <button
                 data-skill-project="AI Driving Assistant"
@@ -653,10 +671,10 @@
             </div>
           </article>
           <article class="skill-lane reveal" id="skill-explore">
-            <div>
-              <span>03</span>
-              <h3 data-i18n="skillExploreLabel">持續學習</h3>
-            </div>
+            <h3>
+              <span aria-hidden="true">03</span>
+              <span data-i18n="skillExploreLabel">持續學習</span>
+            </h3>
             <div class="skill-words">
               <button
                 data-skill-project="AI Driving Assistant"
@@ -700,10 +718,10 @@
             </div>
           </article>
           <article class="skill-lane reveal" id="skill-work">
-            <div>
-              <span>04</span>
-              <h3 data-i18n="skillWorkLabel">團隊合作</h3>
-            </div>
+            <h3>
+              <span aria-hidden="true">04</span>
+              <span data-i18n="skillWorkLabel">團隊合作</span>
+            </h3>
             <div class="skill-words">
               <button
                 data-skill-project="AI Driving Assistant / Team of five"
@@ -737,7 +755,8 @@
             </div>
           </article>
         </div>
-        <p class="skill-evidence">
+        <p class="skill-evidence" role="status" aria-atomic="true">
+          <b data-skill-name=""></b>
           <span data-i18n="skillEvidenceLabel" data-skill-evidence-label="">使用於</span
           ><strong data-i18n="selectSkillLabel" data-skill-evidence=""
             >選擇一項技能</strong
@@ -760,7 +779,7 @@
             <li><a class="credential" href="https://www.credly.com/badges/c25825a6-16ea-414a-8c29-e5aef5e4e61c" target="_blank" rel="noreferrer" title="Prompt Design in Vertex AI Skill Badge">
               <img src="assets/images/badges/google-prompt-design.png" width="56" height="56" alt="" loading="lazy" decoding="async" />
               <span class="credential-issuer">GOOGLE CLOUD</span>
-              <strong>Prompt Design<br />in Vertex AI</strong>
+              <strong>Prompt Design in Vertex AI</strong>
               <small data-i18n="skillBadgeLabel">技能徽章</small><span class="credential-arrow" aria-hidden="true">↗</span>
             </a></li>
             <li><a class="credential" href="https://www.credly.com/badges/0b781c74-3e1a-41cf-b489-728633aedab5" target="_blank" rel="noreferrer" title="AWS Academy Graduate - Cloud Architecting - Training Badge">
@@ -778,7 +797,7 @@
             <li><a class="credential" href="https://www.credly.com/badges/11e3c021-7963-4a0f-a573-9b9dd64c79fb" target="_blank" rel="noreferrer" title="Microsoft Certified: Azure Data Fundamentals">
               <img src="assets/images/badges/azure-data-fundamentals.png" width="56" height="56" alt="" loading="lazy" decoding="async" />
               <span class="credential-issuer">MICROSOFT</span>
-              <strong>Azure Data<br />Fundamentals</strong>
+              <strong>Azure Data Fundamentals</strong>
               <small data-i18n="certificationTypeLabel">認證</small><span class="credential-arrow" aria-hidden="true">↗</span>
             </a></li>
           </ul>
