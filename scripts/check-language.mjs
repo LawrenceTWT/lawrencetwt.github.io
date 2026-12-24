@@ -74,7 +74,10 @@ async function loadPage(file, { stored = null, storageBlocked = false, height = 
       finally { if (previous === undefined) delete globalThis.document; else globalThis.document = previous; }
     },
     location: { origin: url.origin, pathname: url.pathname, search: "", hash: "", href: url.href },
-    history: { pushState(_state, _title, hash) { sandbox.location.hash = hash; } },
+    history: {
+      pushState(_state, _title, hash) { sandbox.location.hash = hash; },
+      replaceState(_state, _title, hash) { sandbox.location.hash = hash; },
+    },
     localStorage: storage, sessionStorage: storage,
     innerHeight: height, scrollY: 0, URL, Date, Math, console,
     performance: { getEntriesByType: () => [{ type: "navigate" }] },
@@ -226,6 +229,18 @@ for (const basePath of ["/", "/hongrong-website/"]) {
 }
 
 const about = await loadPage("about.html");
+const skillTabs = [...about.document.querySelectorAll('.skill-tabs [role="tab"]')];
+assert.equal(skillTabs.length, 4);
+for (const tab of skillTabs) {
+  const id = tab.getAttribute("aria-controls");
+  about.click(tab);
+  assert.equal(about.sandbox.location.hash, "#" + id);
+  assert.equal(about.document.querySelectorAll('.skill-lane:not([hidden])').length, 1);
+  assert.equal(about.document.getElementById(id).hidden, false);
+  assert.equal(about.document.querySelector('[role="tab"][aria-selected="true"]'), tab);
+}
+about.goToHash("#skill-explore");
+assert.equal(about.document.querySelector(".skill-lane:not([hidden])").id, "skill-explore");
 const learningSkill = about.document.querySelector("[data-skill-learning]");
 about.click(learningSkill);
 about.applyLanguage("en", { restore: false });
@@ -235,13 +250,17 @@ about.chooseLanguage("ja");
 assert.equal(about.document.querySelector("[data-skill-evidence-label]").textContent, "学習記録");
 for (const skill of about.document.querySelectorAll("[data-skill-project]")) {
   assert.ok(languageSettings.ja.skillProjects[skill.dataset.skillProject], "every skill needs Japanese project evidence");
+  about.goToHash("#" + skill.closest(".skill-lane").id);
   about.click(skill);
+  assert.equal(about.document.querySelector("[data-skill-name]").textContent, skill.querySelector("span").textContent);
   assert.equal(about.document.querySelector("[data-skill-evidence]").textContent, languageSettings.ja.skillProjects[skill.dataset.skillProject]);
 }
+about.goToHash("#skill-explore");
 about.click(learningSkill);
 about.applyLanguage("zh", { restore: false });
 assert.equal(about.document.querySelector("[data-skill-evidence]").textContent, learningSkill.dataset.skillProjectZh);
 const projectSkill = about.document.querySelector('[data-skill-project]:not([data-skill-learning])');
+about.goToHash("#skill-build");
 about.click(projectSkill);
 about.applyLanguage("en", { restore: false });
 assert.equal(about.document.querySelector("[data-skill-evidence-label]").textContent, "USED IN");

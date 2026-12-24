@@ -331,7 +331,10 @@ function hashPosition(hash) {
     : null;
 }
 function goToHash(hash, smooth = false) {
-  const top = hashPosition(hash);
+  const group = document.getElementById(hash.slice(1));
+  const skillLink = group?.matches('.skill-lane[role="tabpanel"]');
+  if (skillLink) selectSkillGroup(group);
+  const top = hashPosition(skillLink ? "#toolkit-title" : hash);
   if (top === null) return;
   cancelLayoutRestore();
   scrollToPosition(top, smooth);
@@ -850,10 +853,6 @@ function initCarousel() {
     previous.disabled = current === 0;
     next.disabled = current === slides.length - 1;
     status.textContent = [current + 1, slides.length].map(n => String(n).padStart(2, "0")).join(" / ");
-    carousel.style.setProperty(
-      "--photo-control-width",
-      slides[current].clientWidth + 52 + "px",
-    );
   }
   function slideLeft(slide) {
     return (
@@ -902,34 +901,63 @@ function initCarousel() {
     event.preventDefault();
     go(targets[event.key]);
   });
-  function sizeFrames() {
-    const widths = slides.map((slide) => {
-      const media = slide.querySelector(".usa-photo-media");
-      const image = media.querySelector("img");
-      const style = getComputedStyle(media);
-      const paddingY =
-        parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
-      const paddingX =
-        parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
-      const ratio =
-        Number(image.getAttribute("width")) /
-        Number(image.getAttribute("height"));
-      return Math.min(
-        viewport.clientWidth,
-        (media.clientHeight - paddingY) * ratio + paddingX,
-      );
-    });
-    const edge = width => Math.max(0, (viewport.clientWidth - width) / 2) + "px";
-    carousel.querySelector(".usa-carousel-track").style.paddingInline =
-      edge(widths[0]) + " " + edge(widths.at(-1));
-    slides.forEach((slide, i) => { slide.style.flexBasis = widths[i] + "px"; });
-    const index = Math.max(0, current);
-    current = -1;
-    go(index, false);
-  }
-  const resize = new ResizeObserver(sizeFrames);
+  // Equal-width frames rely on native scroll snap; preserve the selection on rotation.
+  const resize = new ResizeObserver(() => go(current, false));
   resize.observe(viewport);
-  sizeFrames();
+  go(0, false);
+}
+
+// Keep the original headings and anchors usable even when scripts are disabled.
+function selectSkillGroup(group, fromTab = false) {
+  for (const panel of group.parentElement.querySelectorAll(".skill-lane")) {
+    const active = panel === group;
+    const tab = document.getElementById(panel.getAttribute("aria-labelledby"));
+    panel.hidden = !active;
+    tab.setAttribute("aria-selected", String(active));
+    tab.tabIndex = active ? 0 : -1;
+  }
+  if (selectedSkill && !group.contains(selectedSkill))
+    showSkill(group.querySelector("[data-skill-project]"));
+  if (fromTab) history.replaceState(history.state, "", "#" + group.id);
+}
+function initSkillTabs() {
+  const lanes = document.querySelector(".skill-lanes");
+  if (!lanes) return;
+  const panels = [...lanes.querySelectorAll(".skill-lane")];
+  const list = document.createElement("div");
+  list.className = "skill-tabs";
+  list.setAttribute("role", "tablist");
+  list.setAttribute("aria-labelledby", "toolkit-title");
+  lanes.prepend(list);
+  panels.forEach((panel, index) => {
+    const heading = panel.querySelector("h3");
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.id = panel.id + "-tab";
+    tab.setAttribute("role", "tab");
+    tab.setAttribute("aria-controls", panel.id);
+    tab.append(...heading.children);
+    heading.remove();
+    list.append(tab);
+    panel.setAttribute("role", "tabpanel");
+    panel.setAttribute("aria-labelledby", tab.id);
+    tab.addEventListener("click", () => selectSkillGroup(panel, true));
+    tab.addEventListener("keydown", (event) => {
+      const count = panels.length;
+      const targets = {
+        ArrowLeft: (index + count - 1) % count,
+        ArrowRight: (index + 1) % count,
+        Home: 0,
+        End: count - 1,
+      };
+      const next = targets[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      selectSkillGroup(panels[next], true);
+      list.children[next].focus({ preventScroll: true });
+    });
+  });
+  selectSkillGroup(panels.find((p) => "#" + p.id === location.hash) || panels[0]);
 }
 
 // Skills support hover, keyboard focus and taps, with factual project mappings.
@@ -941,6 +969,8 @@ function showSkill(button) {
   });
   const evidence = document.querySelector("[data-skill-evidence]");
   const label = document.querySelector("[data-skill-evidence-label]");
+  const name = document.querySelector("[data-skill-name]");
+  if (name) name.textContent = button.querySelector("span").textContent;
   const labels = languageSettings[language];
   if (label) {
     if (button.hasAttribute("data-skill-learning"))
@@ -954,11 +984,15 @@ function showSkill(button) {
         ? button.dataset.skillProjectZh
         : labels.skillProjects?.[button.dataset.skillProject] || button.dataset.skillProject;
 }
+initSkillTabs();
 document.querySelectorAll("[data-skill-project]").forEach((button) => {
   button.setAttribute("aria-pressed", "false");
-  ["pointerenter", "focus", "click"].forEach((event) =>
-    button.addEventListener(event, () => showSkill(button)),
-  );
+  for (const type of ["pointerenter", "focus", "click"]) {
+    button.addEventListener(type, (event) => {
+      if (type === "pointerenter" && event.pointerType !== "mouse") return;
+      if (selectedSkill !== button) showSkill(button);
+    });
+  }
 });
 
 // Clearly simulated API walkthrough. It never requests microphone or network access.
