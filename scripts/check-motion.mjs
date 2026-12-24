@@ -20,10 +20,18 @@ try {
  vm.createContext(sandbox);
  const sceneHelpers=source.slice(source.indexOf('function sceneTransitionProgress('),source.indexOf('// Explicit from/to values'));
  const holdSource=source.slice(source.indexOf('function updateAboutHold()'),source.indexOf('function updateScrollState()'));
- vm.runInContext('let sceneTimeline=null,landscapeTimeline=null,aboutBoundary=null,aboutHoldShift=null;'+source.match(/const scenePacing = [^;]+;/)[0]+sceneHelpers+holdSource+source.slice(source.indexOf('function initScenes()'),source.indexOf('// One scroll controller'))+source.slice(source.indexOf('function settleScene()'),source.indexOf('["wheel", "touchstart"'))+'\ninitScenes();globalThis.testTimeline=sceneTimeline;',sandbox);
+ vm.runInContext('let sceneTimeline=null,landscapeTimeline=null,aboutBoundary=null,aboutHoldShift=null;const scenePanels=document.querySelectorAll("[data-scene-panel]");'+source.match(/const scenePacing = [^;]+;/)[0]+source.match(/const aboutRevealPacing = [^;]+;/)[0]+sceneHelpers+holdSource+source.slice(source.indexOf('function initScenes()'),source.indexOf('// One scroll controller'))+source.slice(source.indexOf('function settleScene()'),source.indexOf('["wheel", "touchstart"'))+'\ninitScenes();globalThis.testTimeline=sceneTimeline;',sandbox);
  const timeline=sandbox.testTimeline;
- assert.equal(scrub,0.8);
+ assert.ok(scrub > 0 && scrub <= .35);
  assert.equal(timeline.duration(),3.6);
+ // Reproduce the visible-but-inert links on the way in and back out.
+ for(const t of [1.26,2.95,3.4,2.95,1.26,0]){
+  timeline.time(t,false);
+  const [hero,about,work]=panels;
+  assert.equal(about.inert,t===0||t===3.4,'a visible About CTA must remain clickable');
+  assert.equal(work.inert,t<2.95,'a visible project card must be clickable');
+  assert.equal(hero.inert,t!==0,'covered portrait must not receive focus');
+ }
  const frames=[];
  for(const time of [0,.35,.9,1.4,1.8,2.1,2.7,3.4,3.6]){
   timeline.time(time,false);const [hero,about,work]=panels;
@@ -83,7 +91,7 @@ try {
  const landscape={progressBetween,window:{ScrollTrigger:{},gsap:{registerPlugin(){},matchMedia(){return{add(query,callback){assert.equal(query,'(prefers-reduced-motion: no-preference)');landscapeCleanup=callback()}}},timeline(options){landscapeOptions=options.scrollTrigger;return real.timeline({...options,scrollTrigger:undefined,paused:true})}}},document:{querySelector:()=>({querySelector(selector){return {'.landscape-art':art,'.landscape-word':word,'.landscape-caption':caption}[selector]}})}};
  vm.createContext(landscape);
  vm.runInContext('let landscapeTimeline=null;'+source.slice(source.indexOf('function initLandscape()'),source.indexOf('function updateSceneAccess()'))+'initLandscape();globalThis.testLandscape=landscapeTimeline;',landscape);
- assert.equal(landscapeOptions.start,'top bottom');assert.equal(landscapeOptions.end,'bottom bottom');assert.equal(landscapeOptions.scrub,.8);
+ assert.equal(landscapeOptions.start,'top bottom');assert.equal(landscapeOptions.end,'bottom bottom');assert.equal(landscapeOptions.scrub,.4);
  const landscapeFrames=[];
  for(const progress of [0,.1,.25,.5,.75,1]) {
   landscape.testLandscape.progress(progress);landscapeFrames.push({progress,scale:art.scale,y:word.y,captionY:caption.y});
@@ -115,16 +123,16 @@ try {
  }
  const textProgress=()=>parseFloat(aboutText.style['--about-text-progress']);
  const textFrames=[];
- for(const time of [0,.5,.95,1,1.2,1.4,1.8,1.85,2.1,3.4]){
+ for(const time of [0,.5,.95,1,1.2,1.4,1.5,1.58,2.1,3.4]){
   timeline.time(time);textEffect.updateAboutText();textFrames.push({time,progress:textProgress(),shade:aboutRegion.style['--about-shade'],label:aboutRegion.style['--about-label-progress']});
  }
  assert.equal(textFrames[0].progress,0,'text must start before its color sweep');
  const enteringText=textFrames.find(frame=>frame.time===1.2).progress;
- assert.ok(enteringText>100&&enteringText<200,'the second of four lines should be revealing during late entry');
- assert.ok(textFrames.find(frame=>frame.time===1.4).progress>100&&textFrames.find(frame=>frame.time===1.4).progress<300,'text continues revealing while centered');
+ assert.ok(enteringText>200&&enteringText<300,'the third of four lines should be revealing during late entry');
+ assert.ok(textFrames.find(frame=>frame.time===1.4).progress>300&&textFrames.find(frame=>frame.time===1.4).progress<400,'text continues revealing while centered');
  assert.equal(textFrames.find(frame=>frame.time===1.4).shade,'100%','the scene must be dark before its centered reading phase');
- assert.ok(textFrames.find(frame=>frame.time===1.8).progress>300&&textFrames.find(frame=>frame.time===1.8).progress<400,'the fourth line should still be completing');
- assert.equal(textFrames.find(frame=>frame.time===1.85).progress,400,'all four lines finish before the next scene moves');
+ assert.ok(textFrames.find(frame=>frame.time===1.5).progress>300&&textFrames.find(frame=>frame.time===1.5).progress<400,'the fourth line should still be completing');
+ assert.equal(textFrames.find(frame=>frame.time===timeline.labels.about).progress,400,'all four lines finish before the next scene moves');
  assert.equal(textFrames.find(frame=>frame.time===2.1).progress,400,'complete text remains during the reading pause');
  assert.ok(textFrames.filter(frame=>frame.progress>0).every(frame=>parseFloat(frame.shade)>=80),'white text must wait for a sufficiently dark surface');
  for(const frame of textFrames.slice().reverse()){

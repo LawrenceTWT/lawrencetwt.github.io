@@ -67,7 +67,7 @@ let aboutHoldShift = null;
 let aboutTextProgress = -1;
 let aboutShadeProgress = -1;
 const scenePacing = { aboutIn: 0.12, about: 1.4, workIn: 2.1, work: 3.4 };
-const aboutRevealPacing = { shadeIn: 0.35, shade: 1.15, textIn: 0.95, text: 1.85 };
+const aboutRevealPacing = { shadeIn: 0.22, shade: 0.94, textIn: 0.74, text: 1.58 };
 let finishOpening = () => releaseOpeningGate();
 let pageInitialized = false;
 let refreshRevision = 0;
@@ -93,6 +93,7 @@ function capturePosition() {
     return { scene: trigger.progress };
   }
   const candidates = [
+    ...document.querySelectorAll("[data-ai-step], .journey-entry, .skill-lane"),
     ...document.querySelectorAll(
       "main > section:not([data-scene-sequence]), main > div, [data-scene-panel], footer",
     ),
@@ -111,10 +112,10 @@ async function refreshLayout(position = null) {
   const revision = ++refreshRevision;
   // Let the new :lang styles request their font before reading fonts.ready.
   await new Promise(requestAnimationFrame);
-  if (revision !== refreshRevision) return;
+  if (revision !== refreshRevision) return false;
   await (document.fonts?.ready || Promise.resolve());
   await new Promise(requestAnimationFrame);
-  if (revision !== refreshRevision) return;
+  if (revision !== refreshRevision) return false;
   window.ScrollTrigger?.refresh();
   if (position?.scene !== undefined && sceneTimeline?.scrollTrigger) {
     const trigger = sceneTimeline.scrollTrigger;
@@ -131,6 +132,7 @@ async function refreshLayout(position = null) {
   window.ScrollTrigger?.update();
   settleScene();
   updateScrollState();
+  return true;
 }
 
 // Layout restoration is immediate; only deliberate scrolling gets scrub inertia.
@@ -144,6 +146,7 @@ function settleScene() {
   updateSceneAccess();
 }
 function cancelLayoutRestore(event) {
+  if (openingAnimation && event) finishOpening();
   refreshRevision += 1;
   if (!event?.target?.closest?.(".language-toggle"))
     pendingLanguagePosition = null;
@@ -151,6 +154,13 @@ function cancelLayoutRestore(event) {
 ["wheel", "touchstart", "pointerdown"].forEach((type) =>
   window.addEventListener(type, cancelLayoutRestore, { passive: true }),
 );
+window.addEventListener("keydown", (event) => {
+  if (openingAnimation && (event.key === "Escape" || event.key === "Tab"))
+    finishOpening();
+  if (event.target.closest?.("input, textarea, select, [contenteditable]")) return;
+  if (["PageUp", "PageDown", "Home", "End", "ArrowUp", "ArrowDown", " "].includes(event.key))
+    cancelLayoutRestore(event);
+});
 
 function applyLanguage(next, { persist = false, restore = true } = {}) {
   const position = restore
@@ -350,10 +360,15 @@ document.addEventListener("click", (event) => {
   event.preventDefault();
   setMenu(false);
   if (location.hash !== url.hash) history.pushState(null, "", url.hash);
-  goToHash(url.hash, true);
-  // Skip links retain their expected keyboard semantics.
+  // Settle a keyboard jump before moving focus into a previously inert panel.
+  const keyboard = event.detail === 0;
+  goToHash(url.hash, !keyboard);
   if (link.classList.contains("skip-link"))
     target.focus({ preventScroll: true });
+  else if (keyboard && url.hash === "#work")
+    target.querySelector(".project-teaser")?.focus({ preventScroll: true });
+  else if (keyboard && url.hash === "#top")
+    document.querySelector(".site-header .brand")?.focus({ preventScroll: true });
 });
 window.addEventListener("hashchange", () => goToHash(location.hash || "#top"));
 document.querySelectorAll(".back-to-top").forEach((button) =>
@@ -363,6 +378,7 @@ document.querySelectorAll(".back-to-top").forEach((button) =>
       if (location.hash !== "#top") history.pushState(null, "", "#top");
     }
     scrollToPosition(0, true);
+    document.querySelector(".site-header .brand")?.focus({ preventScroll: true });
   }),
 );
 
@@ -382,6 +398,7 @@ function measureAboutBoundary() {
 }
 
 // Explicit from/to values survive refresh, localization and reverse scrolling.
+const scenePanels = [...document.querySelectorAll("[data-scene-panel]")];
 function initScenes() {
   const sequence = document.querySelector("[data-scene-sequence]");
   if (!sequence || !window.gsap || !window.ScrollTrigger) return;
@@ -409,7 +426,7 @@ function initScenes() {
         trigger: sequence,
         start: "top top",
         end: "bottom bottom",
-        scrub: 0.8,
+        scrub: 0.3,
         onRefresh() {
           measureAboutBoundary();
           requestScrollState();
@@ -440,7 +457,7 @@ function initScenes() {
         },
         scenePacing.aboutIn,
       )
-      .addLabel("about", scenePacing.about)
+      .addLabel("about", aboutRevealPacing.text)
       // A real reading pause keeps the centered story CTA visible.
       .fromTo(
         about,
@@ -496,7 +513,7 @@ function initLandscape() {
         trigger: scene,
         start: "top bottom",
         end: "bottom bottom",
-        scrub: 0.8,
+        scrub: 0.4,
         invalidateOnRefresh: true,
       },
     });
@@ -518,14 +535,13 @@ function initLandscape() {
 function updateSceneAccess() {
   if (!sceneTimeline) return;
   const time = sceneTimeline.time();
-  const active =
-    time < scenePacing.about - 0.08
-      ? "hero"
-      : time < scenePacing.work - 0.08
-        ? "about"
-        : "work";
-  document.querySelectorAll("[data-scene-panel]").forEach((panel) => {
-    const inactive = panel.dataset.scenePanel !== active;
+  // Two panels can be on screen at once. Do not disable visible links just
+  // because their scene hasn't reached the navigation's midpoint yet.
+  const about = sceneTransitionProgress(time, scenePacing.aboutIn, scenePacing.about);
+  const work = sceneTransitionProgress(time, scenePacing.workIn, scenePacing.work);
+  const visible = { hero: 1 - about, about: about - work, work };
+  scenePanels.forEach((panel) => {
+    const inactive = visible[panel.dataset.scenePanel] <= 0.08;
     if (panel.inert !== inactive) panel.inert = inactive;
     if (panel.getAttribute("aria-hidden") !== String(inactive))
       panel.setAttribute("aria-hidden", String(inactive));
@@ -534,6 +550,8 @@ function updateSceneAccess() {
 
 // One scroll controller chooses the nearest phone step, including reverse and large jumps.
 const aiSteps = [...document.querySelectorAll("[data-ai-step]")];
+const navigationLinks = [...document.querySelectorAll("[data-nav-page]")];
+let lastNavSection;
 const aiPanels = [...document.querySelectorAll("[data-ai-panel]")];
 const phoneState = document.querySelector("[data-phone-state]");
 const aiVine = document.querySelector("[data-ai-vine-path]");
@@ -554,7 +572,12 @@ function setAiState(index) {
 }
 function updateAiStory() {
   if (!aiSteps.length) return;
-  const boxes = aiSteps.map((step) => step.getBoundingClientRect());
+  const start = aiSteps[0].getBoundingClientRect();
+  const initial = reducedMotion.matches ? 1 : 0.12;
+  if (start.top > innerHeight && activeAiState === 0 && aiGrowthProgress === initial) return;
+  const end = aiSteps.at(-1).getBoundingClientRect();
+  if (end.bottom < 0 && activeAiState === aiSteps.length - 1 && aiGrowthProgress === 1) return;
+  const boxes = [start, ...aiSteps.slice(1, -1).map((step) => step.getBoundingClientRect()), end];
   const closest = boxes.reduce(
     (best, box, index) => {
       const distance = Math.abs(box.top + box.height / 2 - innerHeight * 0.5);
@@ -595,9 +618,9 @@ function updateNavigation() {
     active = "work";
   else if (sceneTimeline) {
     active =
-      sceneTimeline.time() >= scenePacing.work - 0.08
+      sceneTimeline.time() >= (scenePacing.workIn + scenePacing.work) / 2
         ? "work"
-        : sceneTimeline.time() >= scenePacing.about - 0.08
+        : sceneTimeline.time() >= (scenePacing.aboutIn + scenePacing.about) / 2
           ? "about"
           : "";
   } else if (sequence) {
@@ -609,7 +632,9 @@ function updateNavigation() {
         active = id;
     });
   }
-  document.querySelectorAll("[data-nav-page]").forEach((link) => {
+  if (active === lastNavSection) return;
+  lastNavSection = active;
+  navigationLinks.forEach((link) => {
     if (link.dataset.navPage === active)
       link.setAttribute("aria-current", "location");
     else link.removeAttribute("aria-current");
@@ -638,8 +663,8 @@ function updateAboutText() {
       progress = progressBetween(time, aboutRevealPacing.textIn, aboutRevealPacing.text);
     } else {
       const entry = getSectionEntryProgress(aboutRegion, "about");
-      shade = progressBetween(entry, 0.1, 0.65);
-      progress = progressBetween(entry, 0.6, 1);
+      shade = progressBetween(entry, 0.05, 0.5);
+      progress = progressBetween(entry, 0.42, 0.94);
     }
   }
   const tone = Math.round(shade * 1000);
@@ -672,9 +697,7 @@ function updateAboutHold() {
 }
 function updateScrollState() {
   scrollFrame = 0;
-  document
-    .querySelector(".site-header")
-    ?.classList.toggle("is-scrolled", scrollY > 18);
+  header?.classList.toggle("is-scrolled", scrollY > 18);
   updateAiStory();
   updateNavigation();
   updateAboutText();
@@ -811,9 +834,10 @@ function initCarousel() {
   const previous = carousel.querySelector("[data-usa-carousel-prev]");
   const next = carousel.querySelector("[data-usa-carousel-next]");
   const status = carousel.querySelector("[data-usa-carousel-status]");
-  let current = 0,
+  let current = -1,
     frame = 0;
   function setCurrent(index) {
+    if (index === current) return;
     current = Math.max(0, Math.min(slides.length - 1, index));
     slides.forEach((slide, i) =>
       slide.classList.toggle("is-active", i === current),
@@ -825,7 +849,7 @@ function initCarousel() {
     });
     previous.disabled = current === 0;
     next.disabled = current === slides.length - 1;
-    status.textContent = String(current + 1).padStart(2, "0") + " / 05";
+    status.textContent = [current + 1, slides.length].map(n => String(n).padStart(2, "0")).join(" / ");
     carousel.style.setProperty(
       "--photo-control-width",
       slides[current].clientWidth + 52 + "px",
@@ -879,7 +903,7 @@ function initCarousel() {
     go(targets[event.key]);
   });
   function sizeFrames() {
-    slides.forEach((slide) => {
+    const widths = slides.map((slide) => {
       const media = slide.querySelector(".usa-photo-media");
       const image = media.querySelector("img");
       const style = getComputedStyle(media);
@@ -890,19 +914,18 @@ function initCarousel() {
       const ratio =
         Number(image.getAttribute("width")) /
         Number(image.getAttribute("height"));
-      const width = Math.min(
+      return Math.min(
         viewport.clientWidth,
         (media.clientHeight - paddingY) * ratio + paddingX,
       );
-      slide.style.flexBasis = width + "px";
     });
-    const edge = Math.max(
-      0,
-      (viewport.clientWidth - slides[0].clientWidth) / 2,
-    );
+    const edge = width => Math.max(0, (viewport.clientWidth - width) / 2) + "px";
     carousel.querySelector(".usa-carousel-track").style.paddingInline =
-      edge + "px";
-    go(current, false);
+      edge(widths[0]) + " " + edge(widths.at(-1));
+    slides.forEach((slide, i) => { slide.style.flexBasis = widths[i] + "px"; });
+    const index = Math.max(0, current);
+    current = -1;
+    go(index, false);
   }
   const resize = new ResizeObserver(sizeFrames);
   resize.observe(viewport);
@@ -980,7 +1003,7 @@ function initImageReveal() {
         entry.target.removeAttribute("data-reveal-pending");
         observer.unobserve(entry.target);
       }),
-    { threshold: 0.08 },
+    { threshold: 0.01, rootMargin: "0px 0px 48px" },
   );
   document
     .querySelectorAll("figure.reveal, .browser-preview")
@@ -1048,7 +1071,9 @@ window.addEventListener("pageshow", (event) => {
   finishOpening();
   body.classList.remove("page-leaving", "opening-active");
   setMenu(false);
-  void refreshLayout();
+  const saved = storage.get();
+  if (saved && saved !== language) applyLanguage(saved);
+  else void refreshLayout();
 });
 window.addEventListener("pagehide", () => {
   resetPortrait();
@@ -1130,8 +1155,9 @@ async function startOpening() {
     releaseOpeningGate();
     if (opening) opening.hidden = true;
     initializePage();
-    await refreshLayout();
-    if (location.hash) goToHash(location.hash);
+    const restored = await refreshLayout();
+    if (restored !== false && location.hash && navigation?.type !== "back_forward")
+      goToHash(location.hash);
     return;
   }
   // Establish the curtain before waiting for fonts or a layout frame.
